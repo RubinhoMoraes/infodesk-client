@@ -348,6 +348,31 @@ def main() -> None:
         "server_model.dart _addTab headless cm hide",
     )
 
+    # 8. Android branding (AndroidManifest.xml, strings.xml e ícones mipmap)
+    android_manifest = rd / "flutter" / "android" / "app" / "src" / "main" / "AndroidManifest.xml"
+    if android_manifest.exists():
+        am_text = android_manifest.read_text(encoding="utf-8")
+        if 'android:label="RustDesk"' in am_text:
+            android_manifest.write_text(
+                am_text.replace('android:label="RustDesk"', 'android:label="InfoDesk"'),
+                encoding="utf-8",
+            )
+            print(f"OK [AndroidManifest label] -> {android_manifest}")
+
+    android_res = rd / "flutter" / "android" / "app" / "src" / "main" / "res"
+    if android_res.is_dir():
+        for strings_xml in android_res.rglob("strings.xml"):
+            st_text = strings_xml.read_text(encoding="utf-8")
+            if ">RustDesk<" in st_text:
+                strings_xml.write_text(st_text.replace(">RustDesk<", ">InfoDesk<"), encoding="utf-8")
+                print(f"OK [Android strings.xml] -> {strings_xml}")
+
+        icon_png = assets / "icon.png"
+        if icon_png.exists():
+            for launcher in android_res.glob("mipmap-*/ic_launcher*.png"):
+                shutil.copyfile(icon_png, launcher)
+                print(f"OK [Android mipmap icon] -> {launcher}")
+
     print("Branding InfoDesk aplicado com sucesso.")
 
 
