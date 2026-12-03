@@ -348,6 +348,24 @@ def main() -> None:
         "server_model.dart _addTab headless cm hide",
     )
 
+    # 7b. Retrocompatibilidade de deep-link: aceita infodesk:// e rustdesk:// em handleUriLink
+    common_dart = rd / "flutter" / "lib" / "common.dart"
+    replace_exact(
+        common_dart,
+        (
+            "    // rustdesk <uri link>\n"
+            "    if (args[0].startsWith(bind.mainUriPrefixSync())) {\n"
+            "      final uri = Uri.tryParse(args[0]);"
+        ),
+        (
+            "    // rustdesk <uri link>\n"
+            "    if (args[0].startsWith(bind.mainUriPrefixSync()) ||\n"
+            "        args[0].startsWith('rustdesk://')) {\n"
+            "      final uri = Uri.tryParse(args[0]);"
+        ),
+        "common.dart handleUriLink accept rustdesk:// and infodesk://",
+    )
+
     # 8. Android branding (AndroidManifest.xml, strings.xml e ícones mipmap)
     android_manifest = rd / "flutter" / "android" / "app" / "src" / "main" / "AndroidManifest.xml"
     if android_manifest.exists():
