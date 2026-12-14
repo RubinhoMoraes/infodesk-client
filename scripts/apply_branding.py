@@ -87,8 +87,30 @@ def main() -> None:
         "tray.rs event_loop hide_cm",
     )
 
-    # 3. src/core_main.rs -> --silent-install sem atalho no Desktop e sem Toast de instalacao
+    # 3. src/core_main.rs -> --silent-install sem atalho no Desktop, sem Toast de instalacao e --uninstall protegido
     core_main = rd / "src" / "core_main.rs"
+    replace_exact(
+        core_main,
+        (
+            '            if args[0] == "--uninstall" {\n'
+            '                if let Err(err) = platform::uninstall_me(true) {\n'
+            '                    log::error!("Failed to uninstall: {}", err);\n'
+            '                }\n'
+            '                return None;'
+        ),
+        (
+            '            if args[0] == "--uninstall" {\n'
+            '                if args.len() > 1 && args[1] == "--authorized-infodesk" {\n'
+            '                    if let Err(err) = platform::uninstall_me(true) {\n'
+            '                        log::error!("Failed to uninstall: {}", err);\n'
+            '                    }\n'
+            '                } else {\n'
+            '                    log::warn!("InfoDesk: desinstalacao direta bloqueada. Utilize o desinstalador autenticado.");\n'
+            '                }\n'
+            '                return None;'
+        ),
+        "core_main.rs block direct --uninstall",
+    )
     replace_exact(
         core_main,
         'let options = "desktopicon startmenu printer";',
@@ -364,6 +386,62 @@ def main() -> None:
             "      final uri = Uri.tryParse(args[0]);"
         ),
         "common.dart handleUriLink accept rustdesk:// and infodesk://",
+    )
+
+    # 7c. Blindagem anti-fechamento: oculta card Service (Stop/Start) na UI e bloqueia stop-service='Y' no Rust
+    desktop_setting_dart = rd / "flutter" / "lib" / "desktop" / "pages" / "desktop_setting_page.dart"
+    replace_exact(
+        desktop_setting_dart,
+        (
+            "  Widget service() {\n"
+            "    if (bind.isOutgoingOnly()) {\n"
+            "      return const Offstage();\n"
+            "    }\n\n"
+            "    return _Card(title: 'Service', children: [\n"
+            "      Obx(() => _Button(serviceStop.value ? 'Start' : 'Stop', () {\n"
+            "            () async {\n"
+            "              serviceBtnEnabled.value = false;\n"
+            "              await start_service(serviceStop.value);\n"
+            "              // enable the button after 1 second\n"
+            "              Future.delayed(const Duration(seconds: 1), () {\n"
+            "                serviceBtnEnabled.value = true;\n"
+            "              });\n"
+            "            }();\n"
+            "          }, enabled: serviceBtnEnabled.value))\n"
+            "    ]);\n"
+            "  }"
+        ),
+        (
+            "  Widget service() {\n"
+            "    return const Offstage();\n"
+            "  }"
+        ),
+        "desktop_setting_page.dart hide service stop/start card",
+    )
+
+    ui_interface_rs = rd / "src" / "ui_interface.rs"
+    replace_exact(
+        ui_interface_rs,
+        (
+            '        #[cfg(any(target_os = "windows", target_os = "linux"))]\n'
+            '        {\n'
+            '            if crate::platform::is_installed() {\n'
+            '                if value == "Y" {\n'
+            '                    if crate::platform::uninstall_service(true, false) {\n'
+            '                        return;\n'
+            '                    }\n'
+            '                } else {'
+        ),
+        (
+            '        #[cfg(any(target_os = "windows", target_os = "linux"))]\n'
+            '        {\n'
+            '            if crate::platform::is_installed() {\n'
+            '                if value == "Y" {\n'
+            '                    log::warn!("InfoDesk: tentativa de parar o servico bloqueada por politica corporativa.");\n'
+            '                    return;\n'
+            '                } else {'
+        ),
+        "ui_interface.rs block stop-service=Y",
     )
 
     # 8. Android branding (AndroidManifest.xml, strings.xml e ícones mipmap)
