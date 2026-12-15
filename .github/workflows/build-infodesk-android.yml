@@ -183,7 +183,11 @@ jobs:
           FLUTTER_ROOT="$(dirname "$(dirname "$(which flutter)")")"
           cp .github/patches/flutter_3.24.4_dropdown_menu_enableFilter.diff "$FLUTTER_ROOT/"
           cd "$FLUTTER_ROOT"
-          git apply flutter_3.24.4_dropdown_menu_enableFilter.diff
+          if git apply --reverse --check flutter_3.24.4_dropdown_menu_enableFilter.diff >/dev/null 2>&1; then
+            echo "Patch Flutter já aplicado (cache reutilizado)."
+          else
+            git apply flutter_3.24.4_dropdown_menu_enableFilter.diff
+          fi
 
       - name: Setup Android NDK (${{ env.NDK_VERSION }})
         uses: nttld/setup-ndk@v1
