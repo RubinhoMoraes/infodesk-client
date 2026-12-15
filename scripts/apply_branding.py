@@ -469,6 +469,344 @@ def main() -> None:
                 shutil.copyfile(icon_png, launcher)
                 print(f"OK [Android mipmap icon] -> {launcher}")
 
+    # 9. Linux / Ubuntu (.deb) branding e compatibilidade t64 (Ubuntu 22.04/24.04/26.04)
+    linux_cmake = rd / "flutter" / "linux" / "CMakeLists.txt"
+    if linux_cmake.exists():
+        replace_exact(
+            linux_cmake,
+            'set(BINARY_NAME "rustdesk")',
+            'set(BINARY_NAME "infodesk")',
+            "linux/CMakeLists.txt BINARY_NAME",
+        )
+        replace_exact(
+            linux_cmake,
+            'set(APPLICATION_ID "com.carriez.flutter_hbb")',
+            'set(APPLICATION_ID "br.inf.infosistemas.infodesk")',
+            "linux/CMakeLists.txt APPLICATION_ID",
+        )
+
+    my_app_cc = rd / "flutter" / "linux" / "my_application.cc"
+    if my_app_cc.exists():
+        replace_exact(
+            my_app_cc,
+            '    GdkPixbuf* icon = gtk_icon_theme_load_icon(theme, "rustdesk", icons[i], GTK_ICON_LOOKUP_NO_SVG, NULL);',
+            '    GdkPixbuf* icon = gtk_icon_theme_load_icon(theme, "infodesk", icons[i], GTK_ICON_LOOKUP_NO_SVG, NULL);',
+            "my_application.cc icon name",
+        )
+        replace_exact(
+            my_app_cc,
+            '    gtk_header_bar_set_title(header_bar, "rustdesk");',
+            '    gtk_header_bar_set_title(header_bar, "InfoDesk");',
+            "my_application.cc header_bar title",
+        )
+        replace_exact(
+            my_app_cc,
+            '    gtk_window_set_title(window, "rustdesk");',
+            '    gtk_window_set_title(window, "InfoDesk");',
+            "my_application.cc window title",
+        )
+
+    build_py = rd / "build.py"
+    if build_py.exists():
+        replace_exact(
+            build_py,
+            (
+                '    content = """Package: rustdesk\n'
+                'Section: net\n'
+                'Priority: optional\n'
+                'Version: %s\n'
+                'Architecture: %s\n'
+                'Maintainer: rustdesk <info@rustdesk.com>\n'
+                'Homepage: https://rustdesk.com\n'
+                'Depends: libgtk-3-0, libxcb-randr0, libxdo3 | libxdo4, libxfixes3, libxcb-shape0, libxcb-xfixes0, libasound2, libsystemd0, curl, libva2, libva-drm2, libva-x11-2, libgstreamer-plugins-base1.0-0, libpam0g, gstreamer1.0-pipewire%s\n'
+                'Recommends: libayatana-appindicator3-1\n'
+                'Description: A remote control software.\n'
+            ),
+            (
+                '    content = """Package: infodesk\n'
+                'Section: net\n'
+                'Priority: optional\n'
+                'Version: %s\n'
+                'Architecture: %s\n'
+                'Maintainer: InfoSistemas <suporte@infosistemas.inf.br>\n'
+                'Homepage: https://infosistemas.inf.br\n'
+                'Conflicts: rustdesk\n'
+                'Replaces: rustdesk\n'
+                'Provides: rustdesk\n'
+                'Depends: libgtk-3-0t64 | libgtk-3-0, libxcb-randr0, libxdo3 | libxdo4, libxfixes3, libxcb-shape0, libxcb-xfixes0, libasound2t64 | libasound2, libsystemd0, curl, libva2, libva-drm2, libva-x11-2, libgstreamer-plugins-base1.0-0, libpam0g, gstreamer1.0-pipewire%s\n'
+                'Recommends: libayatana-appindicator3-1\n'
+                'Description: InfoDesk Remote Support (InfoSistemas).\n'
+            ),
+            "build.py generate_control_file infodesk",
+        )
+        replace_exact(
+            build_py,
+            (
+                "    system2('mkdir -p tmpdeb/usr/bin/')\n"
+                "    system2('mkdir -p tmpdeb/usr/share/rustdesk')\n"
+                "    system2('mkdir -p tmpdeb/etc/rustdesk/')\n"
+                "    system2('mkdir -p tmpdeb/etc/pam.d/')\n"
+                "    system2('mkdir -p tmpdeb/usr/share/rustdesk/files/systemd/')\n"
+                "    system2('mkdir -p tmpdeb/usr/share/icons/hicolor/256x256/apps/')\n"
+                "    system2('mkdir -p tmpdeb/usr/share/icons/hicolor/scalable/apps/')\n"
+                "    system2('mkdir -p tmpdeb/usr/share/applications/')\n"
+                "    system2('mkdir -p tmpdeb/usr/share/polkit-1/actions')\n"
+                "    system2('rm tmpdeb/usr/bin/rustdesk || true')\n"
+                "    system2(\n"
+                "        f'cp -r {flutter_build_dir}/* tmpdeb/usr/share/rustdesk/')\n"
+                "    system2(\n"
+                "        'cp ../res/rustdesk.service tmpdeb/usr/share/rustdesk/files/systemd/')\n"
+                "    system2(\n"
+                "        'cp ../res/128x128@2x.png tmpdeb/usr/share/icons/hicolor/256x256/apps/rustdesk.png')\n"
+                "    system2(\n"
+                "        'cp ../res/scalable.svg tmpdeb/usr/share/icons/hicolor/scalable/apps/rustdesk.svg')\n"
+                "    system2(\n"
+                "        'cp ../res/rustdesk.desktop tmpdeb/usr/share/applications/rustdesk.desktop')\n"
+                "    system2(\n"
+                "        'cp ../res/rustdesk-link.desktop tmpdeb/usr/share/applications/rustdesk-link.desktop')\n"
+                "    system2(\n"
+                "        'cp ../res/startwm.sh tmpdeb/etc/rustdesk/')\n"
+                "    system2(\n"
+                "        'cp ../res/xorg.conf tmpdeb/etc/rustdesk/')\n"
+                "    system2(\n"
+                "        'cp ../res/pam.d/rustdesk.debian tmpdeb/etc/pam.d/rustdesk')\n"
+                "    system2(\n"
+                '        "echo \\"#!/bin/sh\\" >> tmpdeb/usr/share/rustdesk/files/polkit && chmod a+x tmpdeb/usr/share/rustdesk/files/polkit")\n'
+                "\n"
+                "    system2('mkdir -p tmpdeb/DEBIAN')\n"
+                "    generate_control_file(version)\n"
+                "    system2('cp -a ../res/DEBIAN/* tmpdeb/DEBIAN/')\n"
+                '    md5_file_folder("tmpdeb/")\n'
+                "    system2('dpkg-deb -b tmpdeb rustdesk.deb;')\n"
+                "\n"
+                "    system2('/bin/rm -rf tmpdeb/')\n"
+                "    system2('/bin/rm -rf ../res/DEBIAN/control')\n"
+                "    os.rename('rustdesk.deb', '../rustdesk-%s.deb' % version)"
+            ),
+            (
+                "    system2('mkdir -p tmpdeb/usr/bin/')\n"
+                "    system2('mkdir -p tmpdeb/usr/share/infodesk')\n"
+                "    system2('mkdir -p tmpdeb/etc/infodesk/')\n"
+                "    system2('mkdir -p tmpdeb/etc/pam.d/')\n"
+                "    system2('mkdir -p tmpdeb/usr/share/infodesk/files/systemd/')\n"
+                "    system2('mkdir -p tmpdeb/usr/share/icons/hicolor/256x256/apps/')\n"
+                "    system2('mkdir -p tmpdeb/usr/share/icons/hicolor/128x128/apps/')\n"
+                "    system2('mkdir -p tmpdeb/usr/share/applications/')\n"
+                "    system2('mkdir -p tmpdeb/usr/share/polkit-1/actions')\n"
+                "    system2('rm tmpdeb/usr/bin/infodesk || true')\n"
+                "    system2(\n"
+                "        f'cp -r {flutter_build_dir}/* tmpdeb/usr/share/infodesk/')\n"
+                "    system2(\n"
+                "        'cp ../res/rustdesk.service tmpdeb/usr/share/infodesk/files/systemd/infodesk.service')\n"
+                "    system2(\n"
+                "        'cp ../res/128x128@2x.png tmpdeb/usr/share/icons/hicolor/256x256/apps/infodesk.png')\n"
+                "    system2(\n"
+                "        'cp ../res/128x128.png tmpdeb/usr/share/icons/hicolor/128x128/apps/infodesk.png')\n"
+                "    system2(\n"
+                "        'cp ../res/rustdesk.desktop tmpdeb/usr/share/applications/infodesk.desktop')\n"
+                "    system2(\n"
+                "        'cp ../res/rustdesk-link.desktop tmpdeb/usr/share/applications/infodesk-link.desktop')\n"
+                "    system2(\n"
+                "        'cp ../res/startwm.sh tmpdeb/etc/infodesk/')\n"
+                "    system2(\n"
+                "        'cp ../res/xorg.conf tmpdeb/etc/infodesk/')\n"
+                "    system2(\n"
+                "        'cp ../res/pam.d/rustdesk.debian tmpdeb/etc/pam.d/infodesk')\n"
+                "    system2(\n"
+                '        "echo \\"#!/bin/sh\\" >> tmpdeb/usr/share/infodesk/files/polkit && chmod a+x tmpdeb/usr/share/infodesk/files/polkit")\n'
+                "\n"
+                "    system2('mkdir -p tmpdeb/DEBIAN')\n"
+                "    generate_control_file(version)\n"
+                "    system2('cp -a ../res/DEBIAN/* tmpdeb/DEBIAN/')\n"
+                '    md5_file_folder("tmpdeb/")\n'
+                "    system2('dpkg-deb -b tmpdeb infodesk.deb;')\n"
+                "\n"
+                "    system2('/bin/rm -rf tmpdeb/')\n"
+                "    system2('/bin/rm -rf ../res/DEBIAN/control')\n"
+                "    os.rename('infodesk.deb', '../infodesk-%s.deb' % version)"
+            ),
+            "build.py build_flutter_deb infodesk",
+        )
+
+    linux_service = rd / "res" / "rustdesk.service"
+    if linux_service.exists():
+        linux_service.write_text(
+            (
+                "[Unit]\n"
+                "Description=InfoDesk Remote Support\n"
+                "Requires=network.target\n"
+                "After=systemd-user-sessions.service\n"
+                "\n"
+                "[Service]\n"
+                "Type=simple\n"
+                "ExecStart=/usr/bin/infodesk --service\n"
+                'ExecStop=/usr/bin/pkill -f "infodesk --"\n'
+                "PIDFile=/run/infodesk.pid\n"
+                "KillMode=mixed\n"
+                "Restart=always\n"
+                "RestartSec=5\n"
+                "TimeoutStopSec=30\n"
+                "User=root\n"
+                "LimitNOFILE=100000\n"
+                'Environment="PULSE_LATENCY_MSEC=60" "PIPEWIRE_LATENCY=1024/48000"\n'
+                "\n"
+                "[Install]\n"
+                "WantedBy=multi-user.target\n"
+            ),
+            encoding="utf-8",
+        )
+        print(f"OK [systemd service] -> {linux_service}")
+
+    desktop_file = rd / "res" / "rustdesk.desktop"
+    if desktop_file.exists():
+        desktop_file.write_text(
+            (
+                "[Desktop Entry]\n"
+                "Name=InfoDesk\n"
+                "GenericName=Suporte Remoto InfoSistemas\n"
+                "Comment=Suporte Remoto Corporativo InfoSistemas\n"
+                "Exec=infodesk %u\n"
+                "Icon=infodesk\n"
+                "Terminal=false\n"
+                "Type=Application\n"
+                "StartupNotify=true\n"
+                "Categories=Network;RemoteAccess;GTK;\n"
+                "Keywords=infodesk;infosistemas;suporte;remote-control;rdp;remote-desktop;\n"
+                "Actions=new-window;\n"
+                "StartupWMClass=infodesk\n"
+                "\n"
+                "X-Desktop-File-Install-Version=0.23\n"
+                "\n"
+                "[Desktop Action new-window]\n"
+                "Name=Abrir Nova Janela\n"
+                "Exec=infodesk %u\n"
+            ),
+            encoding="utf-8",
+        )
+        print(f"OK [desktop entry] -> {desktop_file}")
+
+    link_desktop_file = rd / "res" / "rustdesk-link.desktop"
+    if link_desktop_file.exists():
+        link_desktop_file.write_text(
+            (
+                "[Desktop Entry]\n"
+                "Name=InfoDesk\n"
+                "NoDisplay=true\n"
+                "MimeType=x-scheme-handler/infodesk;x-scheme-handler/rustdesk;\n"
+                "TryExec=infodesk\n"
+                "Exec=infodesk %u\n"
+                "Icon=infodesk\n"
+                "Terminal=false\n"
+                "Type=Application\n"
+                "StartupNotify=false\n"
+                "StartupWMClass=infodesk\n"
+            ),
+            encoding="utf-8",
+        )
+        print(f"OK [link desktop entry] -> {link_desktop_file}")
+
+    deb_dir = rd / "res" / "DEBIAN"
+    if deb_dir.is_dir():
+        preinst = deb_dir / "preinst"
+        preinst.write_text(
+            (
+                "#!/bin/bash\n"
+                "set -e\n"
+                "case $1 in\n"
+                "    install|upgrade)\n"
+                "        INITSYS=$(ls -al /proc/1/exe | awk -F' ' '{print $NF}' | awk -F'/' '{print $NF}')\n"
+                '        if [ "systemd" = "${INITSYS}" ]; then\n'
+                "            systemctl stop infodesk >/dev/null 2>&1 || true\n"
+                "            systemctl stop rustdesk >/dev/null 2>&1 || true\n"
+                "            sleep 1\n"
+                "            rm -rf /usr/bin/libsciter-gtk.so\n"
+                "        fi\n"
+                "        ;;\n"
+                "esac\n"
+                "exit 0\n"
+            ),
+            encoding="utf-8",
+        )
+        preinst.chmod(0o755)
+
+        postinst = deb_dir / "postinst"
+        postinst.write_text(
+            (
+                "#!/bin/bash\n"
+                "set -e\n"
+                'if [ "$1" = "configure" ]; then\n'
+                "    INITSYS=$(ls -al /proc/1/exe | awk -F' ' '{print $NF}' | awk -F'/' '{print $NF}')\n"
+                "    ln -f -s /usr/share/infodesk/infodesk /usr/bin/infodesk\n"
+                "\n"
+                "    # Migra configuracao e ID legado RustDesk -> InfoDesk se necessario\n"
+                "    if [ ! -f /root/.config/infodesk/InfoDesk.toml ] && [ -f /root/.config/rustdesk/RustDesk.toml ]; then\n"
+                "        mkdir -p /root/.config/infodesk\n"
+                "        cp -a /root/.config/rustdesk/RustDesk.toml /root/.config/infodesk/InfoDesk.toml\n"
+                "    fi\n"
+                "\n"
+                '    if [ "systemd" = "$INITSYS" ]; then\n'
+                "        systemctl stop rustdesk >/dev/null 2>&1 || true\n"
+                "        systemctl disable rustdesk >/dev/null 2>&1 || true\n"
+                "        rm -f /etc/systemd/system/rustdesk.service /usr/lib/systemd/system/rustdesk.service /usr/lib/systemd/user/rustdesk.service >/dev/null 2>&1 || true\n"
+                "        rm -f /etc/systemd/system/infodesk.service /usr/lib/systemd/system/infodesk.service /usr/lib/systemd/user/infodesk.service >/dev/null 2>&1 || true\n"
+                "        mkdir -p /usr/lib/systemd/system/\n"
+                "        cp /usr/share/infodesk/files/systemd/infodesk.service /usr/lib/systemd/system/infodesk.service\n"
+                "        if [ -e /usr/bin/pkill ]; then\n"
+                '            sed -i "s|pkill|/usr/bin/pkill|g" /usr/lib/systemd/system/infodesk.service\n'
+                "        fi\n"
+                "        systemctl daemon-reload\n"
+                "        systemctl enable infodesk\n"
+                "        systemctl start infodesk || true\n"
+                "    fi\n"
+                "\n"
+                "    command -v update-desktop-database >/dev/null 2>&1 && update-desktop-database /usr/share/applications >/dev/null 2>&1 || true\n"
+                "    command -v gtk-update-icon-cache >/dev/null 2>&1 && gtk-update-icon-cache -q /usr/share/icons/hicolor >/dev/null 2>&1 || true\n"
+                "fi\n"
+                "exit 0\n"
+            ),
+            encoding="utf-8",
+        )
+        postinst.chmod(0o755)
+
+        prerm = deb_dir / "prerm"
+        prerm.write_text(
+            (
+                "#!/bin/bash\n"
+                "set -e\n"
+                "case $1 in\n"
+                "    remove|upgrade)\n"
+                "        INITSYS=$(ls -al /proc/1/exe | awk -F' ' '{print $NF}' | awk -F'/' '{print $NF}')\n"
+                "        rm -f /usr/bin/infodesk\n"
+                '        if [ "systemd" = "${INITSYS}" ]; then\n'
+                "            systemctl stop infodesk >/dev/null 2>&1 || true\n"
+                "            systemctl disable infodesk >/dev/null 2>&1 || true\n"
+                "            rm -f /etc/systemd/system/infodesk.service /usr/lib/systemd/system/infodesk.service /usr/lib/systemd/user/infodesk.service >/dev/null 2>&1 || true\n"
+                "        fi\n"
+                "        ;;\n"
+                "esac\n"
+                "exit 0\n"
+            ),
+            encoding="utf-8",
+        )
+        prerm.chmod(0o755)
+
+        postrm = deb_dir / "postrm"
+        postrm.write_text(
+            (
+                "#!/bin/bash\n"
+                "set -e\n"
+                "case $1 in\n"
+                "    purge)\n"
+                "        rm -rf /root/.config/infodesk || true\n"
+                "        ;;\n"
+                "esac\n"
+                "exit 0\n"
+            ),
+            encoding="utf-8",
+        )
+        postrm.chmod(0o755)
+        print(f"OK [DEBIAN maintainer scripts] -> {deb_dir}")
+
     print("Branding InfoDesk aplicado com sucesso.")
 
 
