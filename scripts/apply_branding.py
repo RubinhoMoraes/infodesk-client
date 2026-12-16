@@ -529,7 +529,7 @@ def main() -> None:
                 'Version: %s\n'
                 'Architecture: %s\n'
                 'Maintainer: InfoSistemas <suporte@infosistemas.inf.br>\n'
-                'Homepage: https://infosistemas.inf.br\n'
+                'Homepage: https://infoerp.net\n'
                 'Conflicts: rustdesk\n'
                 'Replaces: rustdesk\n'
                 'Provides: rustdesk\n'
